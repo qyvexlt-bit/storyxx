@@ -10,7 +10,9 @@ export const dynamic = 'force-dynamic';
 const ERRORS: Record<string, string> = {
   denied: 'Prisijungimas atšauktas.',
   state: 'Sesija pasibaigė. Bandyk dar kartą.',
-  login: 'Nepavyko prisijungti. Bandyk dar kartą arba kreipkis į administraciją.',
+  discord: 'Discord atmetė prisijungimą (patikrink DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET ir SITE_URL).',
+  db: 'Nepavyko pasiekti duomenų bazės (patikrink DB_HOST, DB_USER, DB_PASSWORD, DB_NAME).',
+  session: 'Nepavyko sukurti sesijos (SESSION_SECRET turi būti bent 16 simbolių).',
 };
 
 export default async function Home({ searchParams }: { searchParams: { error?: string } }) {
