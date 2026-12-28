@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { SignJWT, jwtVerify } from 'jose';
-import { cfg } from './config';
+import { cfg, staffOf, type Staff } from './config';
 import { pool, query, ensureSchema } from './db';
 import type { DiscordUser } from './discord';
 
@@ -15,6 +15,7 @@ export interface SessionUser {
   globalName: string | null;
   avatar: string | null;
   role: 'admin' | 'user';
+  staff: Staff;
 }
 
 const key = () => {
@@ -37,7 +38,7 @@ export async function upsertUser(u: DiscordUser): Promise<'admin' | 'user'> {
   await ensureSchema();
   const conn = await pool().getConnection();
   try {
-    await conn.query(`SELECT GET_LOCK('balticrp_first_admin', 10)`);
+    await conn.query(`SELECT GET_LOCK('sx_first_admin', 10)`);
     const [rows] = await conn.query(`SELECT COUNT(*) AS c FROM \`${cfg.t.webUsers}\` WHERE role = 'admin'`);
     const noAdmins = Number((rows as { c: number }[])[0].c) === 0;
     const makeAdmin = noAdmins || cfg.adminIds.includes(u.id);
@@ -49,10 +50,13 @@ export async function upsertUser(u: DiscordUser): Promise<'admin' | 'user'> {
          role = IF(? = 1, 'admin', role)`,
       [u.id, u.username, u.global_name, u.avatar, makeAdmin ? 'admin' : 'user', makeAdmin ? 1 : 0]
     );
+    // atnaujinam susiejimo vardą į Discord vardą (FiveM skriptas įrašo žaidimo vardą)
+    await conn.query(`UPDATE \`${cfg.t.links}\` SET discord_name = ? WHERE discord_id = ?`,
+      [(u.global_name || u.username).slice(0, 64), u.id]);
     const [r2] = await conn.query(`SELECT role FROM \`${cfg.t.webUsers}\` WHERE discord_id = ?`, [u.id]);
     return (r2 as { role: 'admin' | 'user' }[])[0].role;
   } finally {
-    await conn.query(`SELECT RELEASE_LOCK('balticrp_first_admin')`).catch(() => {});
+    await conn.query(`SELECT RELEASE_LOCK('sx_first_admin')`).catch(() => {});
     conn.release();
   }
 }
@@ -70,7 +74,7 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
     );
     const r = rows[0];
     if (!r) return null;
-    return { discordId: r.discord_id, username: r.username, globalName: r.global_name, avatar: r.avatar, role: r.role };
+    return { discordId: r.discord_id, username: r.username, globalName: r.global_name, avatar: r.avatar, role: staffOf(r.discord_id, r.role) === 'user' ? 'user' : 'admin', staff: staffOf(r.discord_id, r.role) };
   } catch {
     return null;
   }

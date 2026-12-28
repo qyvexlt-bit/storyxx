@@ -24,7 +24,7 @@ export default async function Monitoring() {
   const rows = await query<any>(
     `SELECT license, server_id, name, ping, activity, inventory, inv_at,
             TIMESTAMPDIFF(SECOND, inv_at, NOW()) AS inv_age
-     FROM balticrp_online WHERE seen > NOW() - INTERVAL 40 SECOND ORDER BY server_id`
+     FROM sx_online WHERE seen > NOW() - INTERVAL 40 SECOND ORDER BY server_id`
   );
   // Žaidimo admin grupė (users.group) ir svetainės adminai (per susietą Discord)
   const [staff, web] = await Promise.all([

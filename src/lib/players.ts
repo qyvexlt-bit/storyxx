@@ -21,6 +21,7 @@ export interface VehicleInfo {
   fuel: number | null;
   engine: number | null;
   body: number | null;
+  tuned: boolean;
 }
 
 export interface CharacterInfo {
@@ -102,8 +103,8 @@ export async function licensesOfDiscord(discordId: string): Promise<string[]> {
 
 export async function discordOfLicense(license: string) {
   const rows = await query<{ discord_id: string; discord_name: string | null; linked_at: unknown }>(
-    `SELECT discord_id, discord_name, linked_at FROM \`${T.links}\` WHERE license = ?`,
-    [license]
+    `SELECT discord_id, discord_name, linked_at FROM \`${T.links}\` WHERE license IN (?, ?)`,
+    [license, `license:${license}`]
   );
   return rows[0] ?? null;
 }
@@ -166,6 +167,7 @@ export async function loadCharacters(licenses: string[]): Promise<CharacterInfo[
           fuel: pct(data.fuelLevel, 100),
           engine: pct(data.engineHealth, 1000),
           body: pct(data.bodyHealth, 1000),
+          tuned: data.modEngine === 3 && data.modBrakes === 2 && data.modTransmission === 2 && data.modSuspension === 3 && data.modArmor === 4 && data.modTurbo === true,
         };
       });
     return {
@@ -201,7 +203,7 @@ export async function searchCharacters(q: string) {
     `SELECT u.identifier, u.firstname, u.lastname, u.job, u.\`group\`, u.last_seen, u.phone_number,
             l.discord_id, l.discord_name
        FROM \`${T.users}\` u
-       LEFT JOIN \`${T.links}\` l ON l.license = SUBSTRING_INDEX(u.identifier, ':', -1)
+       LEFT JOIN \`${T.links}\` l ON l.license IN (SUBSTRING_INDEX(u.identifier, ':', -1), CONCAT('license:', SUBSTRING_INDEX(u.identifier, ':', -1)))
       WHERE ? = '' OR CONCAT_WS(' ', u.firstname, u.lastname) LIKE ? OR u.identifier LIKE ?
          OR u.phone_number LIKE ? OR l.discord_id LIKE ? OR l.discord_name LIKE ?
       ORDER BY u.last_seen DESC LIMIT 60`,

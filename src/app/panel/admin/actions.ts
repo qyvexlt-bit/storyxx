@@ -1,12 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { cfg } from '@/lib/config';
+import { cfg, staffOf, STAFF_RANK } from '@/lib/config';
 import { query, pool, ensureSchema } from '@/lib/db';
 import { requirePanelAdmin } from '@/lib/panel';
 import { ENTITIES, type Entity, type Field } from '@/lib/entities';
 import { slugify } from '@/lib/slug';
 import { IMPORT_MAX, parseImport } from '@/lib/import';
 import { addCredits, markPaid } from '@/lib/shop';
+import { adminGiveVip, adminRemoveVip, drawGiveaway } from '@/lib/vip';
+import { RANK } from '@/lib/vip-shared';
+import { licensesOfDiscord, loadCharacters } from '@/lib/players';
 
 function parseValue(f: Field, fd: FormData): string | number | null | undefined {
   const raw = fd.get(f.name);
@@ -37,7 +40,7 @@ async function saveImage(raw: FormDataEntryValue | null): Promise<string | null>
   const data = Buffer.from(m[2], 'base64');
   if (data.length > 900_000) throw new Error('Nuotrauka per didelė');
   await ensureSchema();
-  const [r] = await pool().query(`INSERT INTO balticrp_images (mime, data) VALUES (?, ?)`, [m[1], data]);
+  const [r] = await pool().query(`INSERT INTO sx_images (mime, data) VALUES (?, ?)`, [m[1], data]);
   return `/api/img/${(r as { insertId: number }).insertId}`;
 }
 
@@ -75,10 +78,10 @@ async function writeEntity(ent: Entity, formData: FormData): Promise<string> {
   let note = '';
   if (ent.key === 'categories') {
     const name = String(val('name'));
-    const same = await query(`SELECT id FROM balticrp_shop_categories WHERE name = ? AND id <> ? LIMIT 1`, [name, id || 0]);
+    const same = await query(`SELECT id FROM sx_shop_categories WHERE name = ? AND id <> ? LIMIT 1`, [name, id || 0]);
     if (same.length) throw new UserError(`Kategorija „${name}“ jau yra. Redaguok ją sąraše arba parink kitą pavadinimą.`);
     const base = slugify(String(val('slug') || name));
-    const taken = new Set((await query<{ slug: string }>(`SELECT slug FROM balticrp_shop_categories WHERE id <> ?`, [id || 0])).map((r) => r.slug.toLowerCase()));
+    const taken = new Set((await query<{ slug: string }>(`SELECT slug FROM sx_shop_categories WHERE id <> ?`, [id || 0])).map((r) => r.slug.toLowerCase()));
     let slug = base;
     for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
     if (slug !== base) note = ` Nuoroda „${base}“ užimta, panaudota „${slug}“.`;
@@ -88,6 +91,7 @@ async function writeEntity(ent: Entity, formData: FormData): Promise<string> {
     if (Number(val('price')) < 0) throw new UserError('Kaina negali būti neigiama.');
     if (val('type') === 'vehicle' && !val('model')) throw new UserError('Automobiliui būtinas modelio spawn pavadinimas.');
   }
+  if (ent.key === 'vip' && (Number(val('price')) < 0 || Number(val('days')) < 0)) throw new UserError('Kaina ir dienos negali būti neigiamos.');
   const gi = cols.indexOf('images');
   const mi = cols.indexOf('image_url');
   if (gi >= 0 && !vals[mi] && vals[gi]) vals[mi] = JSON.parse(String(vals[gi]))[0];
@@ -122,7 +126,7 @@ export async function deleteEntity(_: FormState, formData: FormData): Promise<Fo
   const id = parseInt(String(formData.get('id') || ''), 10);
   if (!ent || !id) return done(false, 'Įrašas nerastas.');
   if (ent.key === 'categories') {
-    const r = await query<{ c: string }>(`SELECT COUNT(*) c FROM balticrp_shop_products WHERE category_id = ?`, [id]);
+    const r = await query<{ c: string }>(`SELECT COUNT(*) c FROM sx_shop_products WHERE category_id = ?`, [id]);
     if (Number(r[0].c)) return done(false, `Kategorijoje yra ${r[0].c} prek. Pirma jas perkelk arba ištrink.`);
   }
   await query(`DELETE FROM \`${ent.table}\` WHERE id = ?`, [id]);
@@ -135,7 +139,7 @@ export async function importProducts(_: FormState, formData: FormData): Promise<
   await requirePanelAdmin();
   const categoryId = parseInt(String(formData.get('category_id') || ''), 10) || 0;
   const type = formData.get('type') === 'vehicle' ? 'vehicle' : 'manual';
-  const cat = await query(`SELECT id FROM balticrp_shop_categories WHERE id = ?`, [categoryId]);
+  const cat = await query(`SELECT id FROM sx_shop_categories WHERE id = ?`, [categoryId]);
   if (!cat.length) return done(false, 'Pasirink kategoriją.');
   const rows = parseImport(String(formData.get('list') || ''), type);
   if (!rows.length) return done(false, 'Sąrašas tuščias.');
@@ -145,13 +149,13 @@ export async function importProducts(_: FormState, formData: FormData): Promise<
 
   // jau esančios prekės praleidžiamos: automobiliai pagal modelį, kitos pagal pavadinimą kategorijoje
   const old = await query<{ name: string; model: string | null; type: string; category_id: number }>(
-    `SELECT name, model, type, category_id FROM balticrp_shop_products`);
+    `SELECT name, model, type, category_id FROM sx_shop_products`);
   const have = new Set(old.map((p) => (type === 'vehicle'
     ? (p.type === 'vehicle' ? p.model?.toLowerCase() : '')
     : (Number(p.category_id) === categoryId ? p.name.toLowerCase() : ''))));
   const fresh = rows.filter((r) => !have.has((type === 'vehicle' ? r.model! : r.name).toLowerCase()));
   if (fresh.length) {
-    await query(`INSERT INTO balticrp_shop_products (category_id, name, price, type, model, image_url) VALUES ?`,
+    await query(`INSERT INTO sx_shop_products (category_id, name, price, type, model, image_url) VALUES ?`,
       [fresh.map((r) => [categoryId, r.name, r.price, type, r.model, r.image])]);
     revalidatePath('/panel', 'layout');
   }
@@ -159,23 +163,26 @@ export async function importProducts(_: FormState, formData: FormData): Promise<
   return done(true, `Pridėta prekių: ${fresh.length}.${skipped ? ` Praleista (jau yra): ${skipped}.` : ''}`);
 }
 
-export async function approvePayment(formData: FormData) {
+export async function approvePayment(code: string) {
   const me = await requirePanelAdmin();
-  await markPaid(String(formData.get('code') || ''), me.user.discordId);
+  const r = await markPaid(String(code), me.user.discordId);
   revalidatePath('/panel', 'layout');
+  return r;
 }
 
-export async function cancelPayment(formData: FormData) {
+export async function cancelPayment(code: string) {
   const me = await requirePanelAdmin();
-  await query(`UPDATE balticrp_payment_codes SET status = 'cancelled', handled_by = ? WHERE code = ? AND status = 'pending'`,
-    [me.user.discordId, String(formData.get('code') || '')]);
+  const [res] = await pool().query(`UPDATE sx_payment_codes SET status = 'cancelled', handled_by = ? WHERE code = ? AND status = 'pending'`,
+    [me.user.discordId, String(code)]);
   revalidatePath('/panel', 'layout');
+  return (res as { affectedRows: number }).affectedRows ? { ok: true, message: 'Kodas atmestas.' } : { ok: false, message: 'Kodas jau apdorotas.' };
 }
 
-export async function deliverItem(formData: FormData) {
+export async function deliverItem(id: number) {
   await requirePanelAdmin();
-  await query(`UPDATE balticrp_order_items SET status = 'delivered' WHERE id = ?`, [parseInt(String(formData.get('id')), 10) || 0]);
+  await query(`UPDATE sx_order_items SET status = 'delivered' WHERE id = ?`, [Number(id) || 0]);
   revalidatePath('/panel', 'layout');
+  return { ok: true, message: 'Pažymėta kaip išduota.' };
 }
 
 export async function adjustCredits(formData: FormData) {
@@ -207,18 +214,83 @@ export async function setRole(formData: FormData) {
   const id = String(formData.get('discord_id') || '').trim();
   const role = formData.get('role') === 'admin' ? 'admin' : 'user';
   if (!/^\d{5,25}$/.test(id)) return;
-  if (role === 'user' && id === me.user.discordId) {
-    const c = await query<{ c: string }>(`SELECT COUNT(*) c FROM \`${cfg.t.webUsers}\` WHERE role = 'admin'`);
-    if (Number(c[0].c) <= 1) return;
-  }
+  // admin teises tvarko tik savininkas ir dev; dev ir savininko pakeisti negalima
+  if (STAFF_RANK[me.user.staff] < STAFF_RANK.owner) return;
+  if (STAFF_RANK[staffOf(id, 'user')] > 0) return;
   await query(`UPDATE \`${cfg.t.webUsers}\` SET role = ? WHERE discord_id = ?`, [role, id]);
   revalidatePath('/panel', 'layout');
 }
 
 export async function addAdmin(formData: FormData) {
-  await requirePanelAdmin();
+  const me = await requirePanelAdmin();
+  if (STAFF_RANK[me.user.staff] < STAFF_RANK.owner) return;
   const id = String(formData.get('discord_id') || '').trim();
   if (!/^\d{5,25}$/.test(id)) return;
   await query(`INSERT INTO \`${cfg.t.webUsers}\` (discord_id, role) VALUES (?, 'admin') ON DUPLICATE KEY UPDATE role = 'admin'`, [id]);
   revalidatePath('/panel', 'layout');
+}
+
+const int = (fd: FormData, k: string, max: number) => Math.min(Math.max(parseInt(String(fd.get(k) || ''), 10) || 0, 0), max);
+const str = (fd: FormData, k: string, max: number) => String(fd.get(k) || '').trim().slice(0, max);
+
+export async function giveVipAction(_: FormState, fd: FormData): Promise<FormState> {
+  await requirePanelAdmin();
+  let identifier = str(fd, 'target', 80);
+  const tier = str(fd, 'tier', 20);
+  if (!RANK[tier]) return done(false, 'Pasirink VIP lygį.');
+  if (/^\d{15,22}$/.test(identifier)) {
+    const chars = await loadCharacters(await licensesOfDiscord(identifier));
+    if (chars.length !== 1) return done(false, chars.length ? 'Šis žaidėjas turi kelis personažus. Pasirink personažą iš sąrašo.' : 'Su šiuo Discord ID personažų nerasta.');
+    identifier = chars[0].identifier;
+  }
+  const found = await query<{ firstname: string; lastname: string }>(`SELECT firstname, lastname FROM \`${cfg.t.users}\` WHERE identifier = ?`, [identifier]);
+  if (!found.length) return done(false, 'Personažas nerastas.');
+  const days = int(fd, 'days', 3650);
+  await adminGiveVip(identifier, tier, days, int(fd, 'plates', 20), int(fd, 'tunes', 20));
+  revalidatePath('/panel', 'layout');
+  return done(true, `VIP suteiktas: ${found[0].firstname} ${found[0].lastname} (${days ? `${days} d.` : 'visam laikui'}).`);
+}
+
+export async function removeVipAction(identifier: string) {
+  await requirePanelAdmin();
+  await adminRemoveVip(String(identifier));
+  revalidatePath('/panel', 'layout');
+  return { ok: true, message: 'VIP nuimtas.' };
+}
+
+export async function saveTierAction(_: FormState, fd: FormData): Promise<FormState> {
+  await requirePanelAdmin();
+  const color = str(fd, 'color', 12);
+  const role = str(fd, 'role_id', 32);
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) return done(false, 'Spalva turi būti pvz. #3b82f6.');
+  if (role && !/^\d{15,22}$/.test(role)) return done(false, 'Neteisingas rolės ID.');
+  await query(`UPDATE sx_vip_tiers SET name = ?, color = ?, discount = ?, spins = ?, role_id = ? WHERE tier = ?`,
+    [str(fd, 'name', 40) || 'VIP', color, int(fd, 'discount', 90), int(fd, 'spins', 20), role || null, str(fd, 'tier', 20)]);
+  revalidatePath('/panel', 'layout');
+  return done(true, 'Išsaugota.');
+}
+
+export async function createGiveawayAction(_: FormState, fd: FormData): Promise<FormState> {
+  await requirePanelAdmin();
+  const title = str(fd, 'title', 100), prize = str(fd, 'prize', 200), hours = int(fd, 'hours', 24 * 90);
+  if (!title || !prize || !hours) return done(false, 'Užpildyk pavadinimą, prizą ir trukmę.');
+  await query(`INSERT INTO sx_vip_giveaways (title, prize, min_tier, ends_at) VALUES (?, ?, ?, NOW() + INTERVAL ? HOUR)`,
+    [title, prize, str(fd, 'min_tier', 20) === 'legendary' ? 'legendary' : 'elite', hours]);
+  revalidatePath('/panel', 'layout');
+  return done(true, 'Giveaway paskelbtas.');
+}
+
+export async function drawGiveawayAction(id: number) {
+  await requirePanelAdmin();
+  const r = await drawGiveaway(Number(id));
+  revalidatePath('/panel', 'layout');
+  return r;
+}
+
+export async function deleteGiveawayAction(id: number) {
+  await requirePanelAdmin();
+  await query(`DELETE FROM sx_vip_entries WHERE giveaway_id = ?`, [Number(id)]);
+  await query(`DELETE FROM sx_vip_giveaways WHERE id = ?`, [Number(id)]);
+  revalidatePath('/panel', 'layout');
+  return { ok: true, message: 'Ištrinta.' };
 }

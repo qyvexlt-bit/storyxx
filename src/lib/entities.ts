@@ -31,7 +31,7 @@ export const EMOJI_NAMES = [
 export const ENTITIES: Record<string, Entity> = {
   categories: {
     key: 'categories',
-    table: 'balticrp_shop_categories',
+    table: 'sx_shop_categories',
     title: 'Kategorija',
     orderBy: 'sort, id',
     summary: (r) => `${r.name} (/${r.slug})`,
@@ -46,13 +46,13 @@ export const ENTITIES: Record<string, Entity> = {
   },
   products: {
     key: 'products',
-    table: 'balticrp_shop_products',
+    table: 'sx_shop_products',
     title: 'Prekė',
     orderBy: 'category_id, sort, id',
     summary: (r) => `${r.name} • ${r.price} kr.`,
     fields: [
       { name: 'name', label: 'Pavadinimas', type: 'text', required: true, max: 100 },
-      { name: 'category_id', label: 'Kategorija', type: 'ref', refTable: 'balticrp_shop_categories', required: true },
+      { name: 'category_id', label: 'Kategorija', type: 'ref', refTable: 'sx_shop_categories', required: true },
       { name: 'price', label: 'Kaina (kreditais)', type: 'number', required: true, def: 0 },
       { name: 'type', label: 'Tipas', type: 'select', def: 'manual', options: [
         { value: 'vehicle', label: 'Automobilis (įrašomas į garažą automatiškai)' },
@@ -69,17 +69,21 @@ export const ENTITIES: Record<string, Entity> = {
   },
   vip: {
     key: 'vip',
-    table: 'balticrp_vip_plans',
+    table: 'sx_vip_plans',
     title: 'VIP planas',
     orderBy: 'sort, id',
-    summary: (r) => `${r.name} • ${r.price} kr. / ${r.days} d.`,
+    summary: (r) => `${r.name} • ${r.price} kr. • ${Number(r.days) ? `${r.days} d.` : 'visam laikui'}`,
     fields: [
       { name: 'name', label: 'Pavadinimas', type: 'text', required: true, max: 60 },
-      { name: 'tier', label: 'Tier (kaip saugoma žaidime)', type: 'text', required: true, max: 20, help: 'pvz. legendary. Turi sutapti su newday_f5_vip.tier' },
+      { name: 'tier', label: 'VIP lygis', type: 'select', required: true, def: 'elite', options: [
+        { value: 'elite', label: 'Elite' }, { value: 'legendary', label: 'Legenda' },
+      ] },
       { name: 'price', label: 'Kaina (kreditais)', type: 'number', required: true, def: 0 },
-      { name: 'days', label: 'Galioja (dienų)', type: 'number', required: true, def: 30 },
-      { name: 'perks', label: 'Privilegijos (kiekviena naujoje eilutėje)', type: 'textarea', max: 2000 },
-      { name: 'accent', label: 'Spalva (#hex)', type: 'text', def: '#3b82f6', max: 12 },
+      { name: 'days', label: 'Galioja (dienų, 0 = visam laikui)', type: 'number', required: true, def: 30 },
+      { name: 'plates', label: 'Vardinių numerių (kartų)', type: 'number', def: 0 },
+      { name: 'tunes', label: 'Nemokamų full tune (kartų)', type: 'number', def: 0 },
+      { name: 'perks', label: 'Papildomos privilegijos (kiekviena naujoje eilutėje)', type: 'textarea', max: 2000 },
+      { name: 'accent', label: 'Spalva (#hex)', type: 'text', def: '#2578f4', max: 12 },
       { name: 'popular', label: 'Populiariausias', type: 'checkbox', def: false },
       { name: 'sort', label: 'Eilės numeris', type: 'number', def: 0 },
       { name: 'enabled', label: 'Rodomas', type: 'checkbox', def: true },
@@ -87,7 +91,7 @@ export const ENTITIES: Record<string, Entity> = {
   },
   packages: {
     key: 'packages',
-    table: 'balticrp_credit_packages',
+    table: 'sx_credit_packages',
     title: 'Kreditų paketas',
     orderBy: 'sort, credits',
     summary: (r) => `${r.credits} kr. (+${r.bonus}) už ${r.price_eur} €`,
@@ -102,7 +106,7 @@ export const ENTITIES: Record<string, Entity> = {
   },
   news: {
     key: 'news',
-    table: 'balticrp_news',
+    table: 'sx_news',
     title: 'Naujiena',
     orderBy: 'id DESC',
     summary: (r) => String(r.title),

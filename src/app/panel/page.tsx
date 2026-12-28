@@ -1,3 +1,4 @@
+import { untilText } from '@/lib/vip-shared';
 import Link from 'next/link';
 import { query } from '@/lib/db';
 import { getPanel } from '@/lib/panel';
@@ -5,6 +6,7 @@ import { avatarUrl } from '@/lib/discord';
 import { vehicleImages } from '@/lib/shop';
 import { fmtDay, money, playtimeText } from '@/lib/format';
 import { VehicleCard } from '@/components/VehicleCard';
+import { OpeningCard } from '@/components/OpeningCard';
 import { Emoji } from '@/components/Emoji';
 import { cfg } from '@/lib/config';
 
@@ -14,13 +16,14 @@ export default async function Overview() {
   const c = p.active;
   const [images, orders, news] = await Promise.all([
     vehicleImages(),
-    query<any>(`SELECT i.name, i.qty, i.price, o.created_at FROM balticrp_order_items i JOIN balticrp_orders o ON o.id = i.order_id
+    query<any>(`SELECT i.name, i.qty, i.price, o.created_at FROM sx_order_items i JOIN sx_orders o ON o.id = i.order_id
                  WHERE o.identifier = ? ORDER BY o.id DESC, i.id DESC LIMIT 4`, [c.identifier]),
-    query<any>(`SELECT title, body, created_at FROM balticrp_news ORDER BY id DESC LIMIT 4`),
+    query<any>(`SELECT title, body, created_at FROM sx_news ORDER BY id DESC LIMIT 4`),
   ]);
 
   return (
     <div className="ov">
+      <OpeningCard />
       <div className="card welcome">
         <div><h1>Sveikas, {c.firstname}!</h1><p className="muted">Štai kas vyksta su tavo personažu.</p></div>
         <div className="cta">
@@ -32,7 +35,7 @@ export default async function Overview() {
       <div className="quick">
         <Link className="card" href="/panel/shop"><Emoji name="ticket" size={36} />Parduotuvė</Link>
         <Link className="card" href="/panel/vip"><Emoji name="vip" size={36} />VIP planai</Link>
-        <Link className="card" href="/panel/topup"><Emoji name="compensation" size={36} />Papildyti</Link>
+        <Link className="card" href="/panel/topup"><Emoji name="credits" size={36} />Papildyti</Link>
         <Link className="card" href="/panel/anketos"><Emoji name="report" size={36} />Anketos</Link>
       </div>
 
@@ -62,7 +65,7 @@ export default async function Overview() {
         </div>
         <div className="acct-credits"><small>Kreditai</small><b>{p.credits.toLocaleString('lt-LT')} kr.</b></div>
         <p className="muted small">
-          {p.vip ? <>VIP: <b>{p.vip.tier}</b> iki {new Date(p.vip.expires * 1000).toLocaleDateString('lt-LT')}</> : <>VIP neturi. <Link href="/panel/vip">Peržiūrėti planus</Link></>}
+          {p.vip ? <>VIP: <b>{p.tier?.name ?? p.vip.tier}</b> {untilText(p.vip.expires)}{p.tier && <> • <Link href="/panel/vip/club">VIP klubas</Link></>}</> : <>VIP neturi. <Link href="/panel/vip">Peržiūrėti planus</Link></>}
         </p>
         <Link href="/panel/topup" className="btn btn-primary btn-block">Papildyti kreditus</Link>
       </div>

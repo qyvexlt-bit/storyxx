@@ -6,7 +6,7 @@ import { BulkImport } from '@/components/BulkImport';
 
 export default async function Products() {
   await requirePanelAdmin();
-  const cats = await query<any>(`SELECT id, name FROM balticrp_shop_categories ORDER BY sort, id`);
+  const cats = await query<any>(`SELECT id, name FROM sx_shop_categories ORDER BY sort, id`);
   const refOptions = { category_id: cats.map((c: any) => ({ value: String(c.id), label: c.name })) };
   return (
     <>

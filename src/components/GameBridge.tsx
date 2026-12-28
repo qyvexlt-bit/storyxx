@@ -12,17 +12,17 @@ export function GameBridge() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' && e.key !== 'F5') return;
       e.preventDefault();
-      if (!e.repeat) send('brp:close');
+      if (!e.repeat) send('sx:close');
     };
     const onMsg = (e: MessageEvent) => {
       if (e.source !== window.parent) return;
-      if (e.data === 'brp:show') { delete document.body.dataset.hidden; router.refresh(); }
-      if (e.data === 'brp:hide') document.body.dataset.hidden = '1';
+      if (e.data === 'sx:show') { delete document.body.dataset.hidden; router.refresh(); }
+      if (e.data === 'sx:hide') document.body.dataset.hidden = '1';
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('message', onMsg);
     // tik panelė laikoma atmintyje (ne klaidos ar prisijungimo puslapis)
-    if (window.location.pathname.startsWith('/panel')) send('brp:ready');
+    if (window.location.pathname.startsWith('/panel')) send('sx:ready');
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('message', onMsg);

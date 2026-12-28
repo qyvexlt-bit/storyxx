@@ -5,15 +5,25 @@ function ident(name: string): string {
 
 const env = (k: string, d = '') => (process.env[k] ?? d).trim();
 
+/** Rangai: dev > savininkas > admin > žaidėjas. Dev ir savininkas visada admin, jų nuimti negalima. */
+export const DEV_IDS = ['584579209880403978'];
+export const OWNER_IDS = ['1345303803221512205'];
+export type Staff = 'dev' | 'owner' | 'admin' | 'user';
+export const STAFF_RANK: Record<Staff, number> = { dev: 3, owner: 2, admin: 1, user: 0 };
+export const STAFF_NAME: Record<Staff, string> = { dev: 'Dev', owner: 'Savininkas', admin: 'Admin', user: 'Žaidėjas' };
+export const staffOf = (id: string, role: string): Staff =>
+  DEV_IDS.includes(id) ? 'dev' : OWNER_IDS.includes(id) ? 'owner' : role === 'admin' ? 'admin' : 'user';
+
 export const cfg = {
-  siteUrl: (env('SITE_URL') || (env('VERCEL_PROJECT_PRODUCTION_URL') ? `https://${env('VERCEL_PROJECT_PRODUCTION_URL')}` : 'http://localhost:3000')).replace(/\/+$/, ''),
-  serverName: env('SERVER_NAME', 'StoryX'),
-  invite: env('DISCORD_INVITE', '#'),
+  siteUrl: env('SITE_URL', 'http://localhost:3000').replace(/\/+$/, ''),
+  serverName: env('SERVER_NAME', 'StoryX Roleplay'),
+  invite: env('DISCORD_INVITE', 'https://discord.gg/storyx'),
+  guildId: env('DISCORD_GUILD_ID', '1575104054378635314'),
   currency: env('CURRENCY', '€'),
   sessionSecret: env('SESSION_SECRET'),
   clientId: env('DISCORD_CLIENT_ID'),
   clientSecret: env('DISCORD_CLIENT_SECRET'),
-  adminIds: env('ADMIN_DISCORD_IDS').split(',').map((s) => s.trim()).filter(Boolean),
+  adminIds: [...DEV_IDS, ...OWNER_IDS, ...env('ADMIN_DISCORD_IDS').split(',').map((s) => s.trim()).filter(Boolean)],
   explorer: env('DB_EXPLORER', 'true') !== 'false',
   fivemServer: env('FIVEM_SERVER'),            // pvz. 123.45.67.89:30120 (neprivaloma, rodo žaidėjų skaičių)
   fivemConnect: (env('FIVEM_CONNECT') || 'cfx.re/join/gaq4o9z').replace(/^https?:\/\//, '').replace(/\/+$/, ''), // F8 „connect“ ir mygtukas
@@ -36,9 +46,9 @@ export const cfg = {
     licenses: ident(env('TABLE_LICENSES', 'licenses')),
     credits: ident(env('TABLE_CREDITS', 'newday_f5_credits')),
     vip: ident(env('TABLE_VIP', 'newday_f5_vip')),
-    links: ident(env('TABLE_DISCORD_LINKS', 'balticrp_discord_links')),
-    codes: ident(env('TABLE_LINK_CODES', 'balticrp_link_codes')),
-    webUsers: ident(env('TABLE_WEB_USERS', 'balticrp_web_users')),
+    links: ident(env('TABLE_DISCORD_LINKS', 'sx_discord_links')),
+    codes: ident(env('TABLE_LINK_CODES', 'sx_link_codes')),
+    webUsers: ident(env('TABLE_WEB_USERS', 'sx_web_users')),
   },
 };
 

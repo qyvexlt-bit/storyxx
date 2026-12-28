@@ -6,9 +6,10 @@ import { fmtDate } from '@/lib/format';
 export default async function Orders() {
   const p = await getPanel();
   if (!p.active) return null;
+  if (!p.active) return null;
   const rows = await query<any>(
     `SELECT o.id, o.total, o.created_at, i.name, i.qty, i.price, i.status, i.info
-       FROM balticrp_orders o JOIN balticrp_order_items i ON i.order_id = o.id
+       FROM sx_orders o JOIN sx_order_items i ON i.order_id = o.id
       WHERE o.identifier = ? ORDER BY o.id DESC, i.id`, [p.active!.identifier]);
   const orders = new Map<number, any>();
   for (const r of rows) {

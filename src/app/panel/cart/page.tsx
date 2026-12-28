@@ -7,8 +7,8 @@ export default async function CartPage() {
   return (
     <>
       <h1 className="ph">Krepšelis</h1>
-      <p className="muted">Pirkinys įvykdomas personažui: <b>{p.active!.firstname} {p.active!.lastname}</b>. Automobiliai iškart atsiranda garaže.</p>
-      <CartView credits={p.credits} />
+      <p className="muted">Pirkinys įvykdomas personažui: <b>{p.active!.firstname} {p.active!.lastname}</b>. Automobiliai iškart atsiranda garaže, VIP aktyvuojamas iškart.</p>
+      <CartView credits={p.credits} vipTier={p.vip?.tier} vipExpires={p.vip?.expires} discount={p.tier?.discount ?? 0} />
     </>
   );
 }

@@ -1,10 +1,11 @@
 import './globals.css';
 import { GameBridge } from '@/components/GameBridge';
+import { Motion } from '@/components/Motion';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'StoryX',
-  description: 'StoryX žaidėjo panelis: personažai, transportas, parduotuvė ir VIP.',
+  title: 'StoryX Roleplay',
+  description: 'StoryX Roleplay žaidėjo panelis: personažai, transportas, parduotuvė ir VIP.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="bg-fx" aria-hidden />
         {children}
         <GameBridge />
+        <Motion />
       </body>
     </html>
   );

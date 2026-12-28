@@ -5,7 +5,7 @@ export interface Online { players: number; max: number }
 
 /**
  * Žaidėjų skaičius. Šaltiniai iš eilės:
- * 1) FiveM skriptas „balticrp_online“ (įrašo į tą pačią duombazę),
+ * 1) FiveM skriptas „sx_online“ (įrašo į tą pačią duombazę),
  * 2) FIVEM_SERVER (ip:port), jei nurodytas,
  * 3) viešas FiveM serverių sąrašas pagal cfx.re kodą.
  */
@@ -17,7 +17,7 @@ async function fromDb(): Promise<Online | null> {
   try {
     // senesnis nei 90 s įrašas reiškia, kad serveris išjungtas arba skriptas neveikia
     const r = await query<{ players: number; max_players: number }>(
-      `SELECT players, max_players FROM balticrp_server_status WHERE id = 1 AND updated_at > NOW() - INTERVAL 90 SECOND`,
+      `SELECT players, max_players FROM sx_server_status WHERE id = 1 AND updated_at > NOW() - INTERVAL 90 SECOND`,
     );
     return r[0] ? { players: Number(r[0].players), max: Number(r[0].max_players) } : null;
   } catch {

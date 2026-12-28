@@ -8,7 +8,7 @@ import { unban } from '../mod-actions';
 export default async function Bans() {
   await requirePanelAdmin();
   await ensureMod();
-  const rows = await query<any>(`SELECT id, license, name, reason, created_at, expires_at, (active = 1 AND (expires_at IS NULL OR expires_at > NOW())) AS live FROM balticrp_bans ORDER BY id DESC LIMIT 200`);
+  const rows = await query<any>(`SELECT id, license, name, reason, created_at, expires_at, (active = 1 AND (expires_at IS NULL OR expires_at > NOW())) AS live FROM sx_bans ORDER BY id DESC LIMIT 200`);
   return (
     <>
       <h1 className="ph">Banai</h1>

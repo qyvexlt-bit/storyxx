@@ -51,7 +51,7 @@ function Tile({ p, onClose }: { p: MonPlayer; onClose: () => void }) {
               </div>
             </>
           ) : (
-            <p className="muted small">Duomenų nėra. Patikrink, ar žaidimo skriptas siunčia inventorių (baltic_spectator).</p>
+            <p className="muted small">Duomenų nėra. Patikrink, ar žaidimo skriptas siunčia inventorių (sx_spectator).</p>
           )}
         </div>
       )}
@@ -106,7 +106,7 @@ export function MonitorBoard({ players }: { players: MonPlayer[] }) {
       <aside className="card mon-list">
         <h4>Prisijungę ({players.length})</h4>
         {players.map(row)}
-        {!players.length && <p className="muted small">Nieko nėra. Patikrink, ar serveryje paleisti oxmysql ir baltic_spectator.</p>}
+        {!players.length && <p className="muted small">Nieko nėra. Patikrink, ar serveryje paleisti oxmysql ir sx_spectator.</p>}
       </aside>
     </div>
   );

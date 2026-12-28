@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { StaffTag } from '@/components/StaffTag';
 import { cfg } from '@/lib/config';
 import { getSession } from '@/lib/session';
 import { avatarUrl } from '@/lib/discord';
@@ -13,10 +14,14 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <header className="nav">
         <div className="container nav-in">
           <Link href="/" className="brand">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-sm.png" alt="" height={30} />
             <span>STORY<b>X</b></span>
           </Link>
           <nav className="nav-links">
             {s && <Link href="/panel">Panelis</Link>}
+            <Link href="/anketos">Anketos</Link>
+            <Link href="/atidarymas">Atidarymas</Link>
             <a href={cfg.invite} target="_blank" rel="noreferrer">Discord</a>
           </nav>
           <div className="nav-end">
@@ -26,6 +31,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="avatar" src={avatarUrl(s.discordId, s.avatar, 64)} alt="" width={34} height={34} />
+                <StaffTag staff={s.staff} />
                 <form action="/api/auth/logout" method="post"><button className="btn btn-ghost btn-sm" type="submit">Atsijungti</button></form>
               </>
             ) : (
@@ -36,6 +42,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <summary aria-label="Meniu">☰</summary>
               <div>
                 {s ? <Link href="/panel">Panelis</Link> : <a href="/api/auth/login">Prisijungti</a>}
+                <Link href="/anketos">Anketos</Link>
+            <Link href="/atidarymas">Atidarymas</Link>
                 <a href="/#pradeti">Kaip pradėti</a>
                 <a href={cfg.invite} target="_blank" rel="noreferrer">Discord</a>
                 {s && <form action="/api/auth/logout" method="post"><button className="btn btn-ghost btn-sm btn-block" type="submit">Atsijungti</button></form>}
@@ -45,7 +53,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
       </header>
       <main>{children}</main>
-      <footer className="footer"><div className="container">© {new Date().getFullYear()} StoryX • StoryX</div></footer>
+      <footer className="footer"><div className="container">© {new Date().getFullYear()} StoryX Roleplay</div></footer>
     </div>
   );
 }
