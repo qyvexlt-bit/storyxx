@@ -6,7 +6,6 @@ import { avatarUrl } from '@/lib/discord';
 import { vehicleImages } from '@/lib/shop';
 import { fmtDay, money, playtimeText } from '@/lib/format';
 import { VehicleCard } from '@/components/VehicleCard';
-import { OpeningCard } from '@/components/OpeningCard';
 import { Emoji } from '@/components/Emoji';
 import { cfg } from '@/lib/config';
 
@@ -23,7 +22,6 @@ export default async function Overview() {
 
   return (
     <div className="ov">
-      <OpeningCard />
       <div className="card welcome">
         <div><h1>Sveikas, {c.firstname}!</h1><p className="muted">Štai kas vyksta su tavo personažu.</p></div>
         <div className="cta">

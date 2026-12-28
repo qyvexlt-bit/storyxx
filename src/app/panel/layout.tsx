@@ -47,7 +47,6 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       { href: '/panel/stats', label: 'Statistika', emoji: 'rank' },
       { href: '/panel/vehicles', label: 'Transportas', emoji: 'import' },
       { href: '/panel/anketos', label: 'Anketos', emoji: 'report' },
-      { href: '/atidarymas', label: 'Atidarymas', emoji: 'vip' },
     ] },
     { title: 'Pirkti', items: [
       { href: '/panel/shop', label: 'Parduotuvė', emoji: 'ticket' },

@@ -21,7 +21,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <nav className="nav-links">
             {s && <Link href="/panel">Panelis</Link>}
             <Link href="/anketos">Anketos</Link>
-            <Link href="/atidarymas">Atidarymas</Link>
             <a href={cfg.invite} target="_blank" rel="noreferrer">Discord</a>
           </nav>
           <div className="nav-end">
@@ -43,7 +42,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
               <div>
                 {s ? <Link href="/panel">Panelis</Link> : <a href="/api/auth/login">Prisijungti</a>}
                 <Link href="/anketos">Anketos</Link>
-            <Link href="/atidarymas">Atidarymas</Link>
                 <a href="/#pradeti">Kaip pradėti</a>
                 <a href={cfg.invite} target="_blank" rel="noreferrer">Discord</a>
                 {s && <form action="/api/auth/logout" method="post"><button className="btn btn-ghost btn-sm btn-block" type="submit">Atsijungti</button></form>}

@@ -3,7 +3,6 @@ import { cfg } from '@/lib/config';
 import { getSession } from '@/lib/session';
 import { Emoji } from '@/components/Emoji';
 import { CopyConnect } from '@/components/CopyConnect';
-import { OpeningCard } from '@/components/OpeningCard';
 import { getOnline } from '@/lib/online';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +10,9 @@ export const dynamic = 'force-dynamic';
 const ERRORS: Record<string, string> = {
   denied: 'Prisijungimas atšauktas.',
   state: 'Sesija pasibaigė. Bandyk dar kartą.',
-  login: 'Nepavyko prisijungti. Bandyk dar kartą arba kreipkis į administraciją.',
+  discord: 'Discord atmetė prisijungimą (patikrink DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET ir SITE_URL).',
+  db: 'Nepavyko pasiekti duomenų bazės (patikrink DB_HOST, DB_USER, DB_PASSWORD, DB_NAME).',
+  session: 'Nepavyko sukurti sesijos (SESSION_SECRET turi būti bent 16 simbolių).',
 };
 
 export default async function Home({ searchParams }: { searchParams: { error?: string } }) {
@@ -21,69 +22,45 @@ export default async function Home({ searchParams }: { searchParams: { error?: s
 
   const online = await getOnline();
   const connect = cfg.fivemConnect;
-  const percent = online?.max ? Math.min(100, (online.players / online.max) * 100) : 0;
 
   return (
     <>
-      <section className="hero">
-        <div className="container hero-in">
-          <div className="hero-text">
-            <h1>Tavo gyvenimas<br />prasideda StoryX.</h1>
-            <p>Prisijunk prie {cfg.serverName} – lietuviškos FiveM roleplay bendruomenės. O čia valdyk savo personažus, garažą ir pirkinius.</p>
-            {err && <div className="alert bad">{err}</div>}
-            <div className="cta">
-              {connect && <a className="btn btn-primary btn-lg" href={`fivem://connect/${connect}`}>▷ Jungtis į serverį</a>}
-              <a className={`btn btn-lg ${connect ? 'btn-ghost' : 'btn-primary'}`} href="/api/auth/login">Prisijungti su Discord</a>
-              <a className="btn btn-ghost btn-lg" href={cfg.invite} target="_blank" rel="noreferrer">Discord serveris</a>
-            </div>
-            {connect && <CopyConnect address={connect} />}
-            <a className="newbie" href="#pradeti">Naujas? Kaip pradėti</a>
+      <section className="sx-hero">
+        <div className="container sx-in">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="sx-logo" src="/logo.png" alt={cfg.serverName} />
+          <span className="sx-pill">{online
+            ? <><span className="dot" /> Dabar žaidžia <b>{online.players}{online.max > 0 ? ` / ${online.max}` : ''}</b></>
+            : 'Serveris šiuo metu nepasiekiamas'}</span>
+          <h1>Nauja istorija.<br /><em>Tavo taisyklėmis.</em></h1>
+          <p>StoryX – lietuviškas FiveM roleplay miestas. Kurk veikėją žaidime, o garažą ir pirkinius tvarkyk čia.</p>
+          {err && <div className="alert bad">{err}</div>}
+          <div className="sx-cta">
+            {connect && <a className="btn btn-primary btn-lg wide" href={`fivem://connect/${connect}`}>▷ Žaisti dabar</a>}
+            <a className="btn btn-ghost btn-lg" href="/api/auth/login">Mano paskyra</a>
+            <a className="btn btn-ghost btn-lg" href={cfg.invite} target="_blank" rel="noreferrer">Discord</a>
           </div>
-          <div className="shot-wrap">
-            <div className="shot" role="img" aria-label={`${cfg.serverName} miestas`} />
-            <div className="live-card">
-              {online ? (
-                <>
-                  <small>Žaidėjai mieste dabar</small>
-                  <b>{online.players}</b>{online.max > 0 && <span> / {online.max}</span>}
-                  <div className="meter"><i style={{ width: `${percent}%` }} /></div>
-                </>
-              ) : (
-                <><small>{cfg.serverName}</small><b>More than a game</b></>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="container section">
-        <OpeningCard />
-      </section>
-
-      <section className="container section">
-        <div className="grid g4">
-          <div className="card feat"><Emoji name="team" size={44} /><h3>Personažai</h3><p>Pinigai, darbas, žaidimo laikas ir visa informacija.</p></div>
-          <div className="card feat"><Emoji name="import" size={44} /><h3>Transportas</h3><p>Garažas su numeriais, kuro ir variklio būkle.</p></div>
-          <div className="card feat"><Emoji name="ticket" size={44} /><h3>Parduotuvė</h3><p>Automobiliai ir kitos prekės už kreditus.</p></div>
-          <div className="card feat"><Emoji name="vip" size={44} /><h3>VIP planai</h3><p>Privilegijos, kurios aktyvuojamos iškart.</p></div>
+          {connect && <CopyConnect address={connect} />}
+          <a className="newbie" href="#pradeti">Pirmas kartas mieste? ↓</a>
         </div>
       </section>
 
       <section className="container section" id="pradeti">
-        <h2 className="h2">Kaip pradėti?</h2>
-        <div className="grid g3">
-          <div className="card step"><i>1</i><h3>Prisijunk į serverį</h3><p>Prieš jungdamasis įsijunk Discord programą.</p></div>
-          <div className="card step"><i>2</i><h3>Prisijunk čia su Discord</h3><p>Paspausk mygtuką viršuje.</p></div>
-          <div className="card step"><i>3</i><h3>Viskas paruošta</h3><p>Paskyros susiejamos automatiškai, kodų nereikia.</p></div>
-        </div>
+        <h2 className="h2 sx-title">Trys žingsniai į miestą</h2>
+        <ol className="sx-road">
+          <li className="card"><i>01</i><div><h3>Įsijunk Discord</h3><p>Paskyra susiejama, kai jungiesi į serverį.</p></div></li>
+          <li className="card"><i>02</i><div><h3>Įeik į miestą</h3><p>Susikurk veikėją ir pradėk savo istoriją.</p></div></li>
+          <li className="card"><i>03</i><div><h3>Atidaryk panelę</h3><p>Prisijunk su Discord ir matyk viską vienoje vietoje.</p></div></li>
+        </ol>
       </section>
 
       <section className="container section">
-        <div className="card join">
-          <div><h2 className="h2">Pasiruošęs?</h2><p className="muted">Užsuk į Discord – ten naujienos, anketos ir pagalba.</p></div>
-          <div className="cta">
-            <a className="btn btn-primary btn-lg" href={cfg.invite} target="_blank" rel="noreferrer">Prisijungti į Discord</a>
-          </div>
+        <h2 className="h2 sx-title">Ką rasi panelėje</h2>
+        <div className="sx-feats">
+          <div className="card"><Emoji name="team" size={44} /><div><h3>Veikėjai</h3><p>Darbas, pinigai, licencijos ir žaidimo laikas.</p></div></div>
+          <div className="card"><Emoji name="import" size={44} /><div><h3>Garažas</h3><p>Tavo automobiliai, numeriai ir jų būklė.</p></div></div>
+          <div className="card"><Emoji name="ticket" size={44} /><div><h3>Parduotuvė</h3><p>Prekės už kreditus tiesiai į žaidimą.</p></div></div>
+          <div className="card"><Emoji name="vip" size={44} /><div><h3>VIP</h3><p>Planai ir klubas VIP nariams.</p></div></div>
         </div>
       </section>
     </>
